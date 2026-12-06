@@ -1,0 +1,17 @@
+LOGOS DE LAS APLICACIONES
+=========================
+
+SMART HUB usa estos logos, por orden:
+  1) El archivo que pongas en esta carpeta, con el nombre de la app.
+  2) El icono que publica la propia web (necesita Internet).
+  3) Una letra de color, si no hay nada de lo anterior.
+
+Para tener logos nítidos, descarga el logotipo oficial de la zona de prensa
+o "brand assets" de cada servicio y guárdalo aquí con estos nombres
+(vale .svg o .png, mejor con fondo transparente):
+
+  netflix.svg   youtube.svg   disney.svg   spotify.svg
+  twitch.svg    prime.svg     browser.svg  ytmusic.svg
+
+Las aplicaciones que añadas tú usan el nombre interno que se genera al
+crearlas; para ellas se usa el icono de la web.

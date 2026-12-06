@@ -45,12 +45,13 @@ El ratón también funciona.
 
 ## Qué hace y qué no
 
-- Las aplicaciones abren la **web oficial** en tu navegador, o un **programa instalado** si lo añades con su ruta (`C:\...\app.exe`).
+- Las aplicaciones se abren **dentro de SMART HUB** (se vuelve con **Alt + Inicio**; Alt + ← / → para atrás y adelante). En Ajustes › Aplicaciones puedes cambiar a «En el navegador». También puedes añadir un **programa instalado** con su ruta (`C:\...\app.exe`).
+- **Protección de contenido:** Netflix, Disney+, Prime Video y Spotify pueden no reproducir dentro de la app (Electron no trae el descifrado Widevine). Si pasa, usa «En el navegador».
+- **Logos:** se usa el archivo de `src/assets/logos/` (ver `LEEME.txt`), si no el icono de la web, y si no una letra.
 - **Mi lista** (en Películas y series) contiene solo lo que tú añades. No hay catálogos falsos ni reproducción de contenido.
 - **Volumen:** envía las teclas de volumen de Windows (no muestra el nivel).
 - **Resolución:** abre los ajustes de pantalla de Windows; una app no puede cambiarla por su cuenta.
 - **Inicio automático:** solo en la versión instalada.
-- Los iconos de las apps son letras de colores. Para logotipos oficiales, guarda la imagen en `src/assets/` y añade `logo: 'assets/netflix.png'` a la app en `src/app.js`.
 
 ## Estructura
 

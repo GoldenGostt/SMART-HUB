@@ -35,6 +35,7 @@
     list: [],
     theme: 'azul-verde',
     anim: 'normal',
+    openMode: 'app',   // 'app' = dentro de SMART HUB · 'browser' = navegador del sistema
   });
   let state = load();
   function load() {
@@ -92,7 +93,7 @@
   }
 
   async function openTarget(t) {
-    if (hub) return hub.open(t);
+    if (hub) return hub.open(t, { inApp: state.openMode !== 'browser' });
     if (/^https?:\/\//i.test(t)) { window.open(t, '_blank', 'noopener'); return { ok: true }; }
     return { ok: false, error: 'Abrir programas del PC solo funciona en la app de escritorio.' };
   }
@@ -107,13 +108,15 @@
     el.style.setProperty('--c1', c1 || '#1677FF');
     el.style.setProperty('--c2', c2 || '#00C985');
     $('#launch-name').textContent = name;
+    const inApp = !!hub && state.openMode !== 'browser' && /^https?:\/\//i.test(target);
+    $('.launch-sub').textContent = inApp ? 'Para volver a SMART HUB pulsa Alt + Inicio' : 'Abriendo…';
     el.hidden = false;
     void el.offsetWidth;
     el.classList.add('on');
     await sleep(650 * animFactor());
     let res;
     try { res = await openTarget(target); } catch (e) { res = { ok: false, error: 'No se pudo abrir.' }; }
-    await sleep(500 * animFactor() + 150);
+    await sleep(500 * animFactor() + (inApp ? 1600 : 150));
     el.classList.remove('on');
     await sleep(300 * animFactor());
     el.hidden = true;
@@ -123,10 +126,29 @@
   const openApp = app => launch(app.name, app.c1, app.c2, app.url);
 
   /* ---------- Componentes ---------- */
+  // Icono de la web (necesita Internet); se usa si no hay un logo propio en src/assets/logos/
+  const faviconUrl = u => /^https?:\/\//i.test(u || '')
+    ? 'https://www.google.com/s2/favicons?sz=128&domain_url=' + encodeURIComponent(u) : null;
+
+  // Logo: 1) el que pongas en src/assets/logos/<id>.svg|png  2) el icono de la web  3) una letra
+  function logoArt(app) {
+    const holder = h('span', { class: 'logo-holder' });
+    const fav = faviconUrl(app.url);
+    const sources = [app.logo, `assets/logos/${app.id}.svg`, `assets/logos/${app.id}.png`, fav].filter(Boolean);
+    const glyph = () => holder.replaceChildren(
+      h('span', { class: 'glyph', style: app.glyph === 'prime' ? 'font-size:2.6rem;font-style:italic;text-transform:lowercase' : null }, app.glyph));
+    const tryNext = i => {
+      if (i >= sources.length) { glyph(); return; }
+      const img = h('img', { class: 'logo' + (sources[i] === fav ? ' fav' : ''), src: sources[i], alt: '' });
+      img.addEventListener('error', () => tryNext(i + 1));
+      holder.replaceChildren(img);
+    };
+    tryNext(0);
+    return holder;
+  }
+
   function appCard(app, i = 0) {
-    const art = app.logo
-      ? h('img', { class: 'logo', src: app.logo, alt: '' })
-      : h('span', { class: 'glyph', style: app.glyph === 'prime' ? 'font-size:2.6rem;font-style:italic;text-transform:lowercase' : null }, app.glyph);
+    const art = logoArt(app);
     return h('button', {
       type: 'button', class: 'card app-card focusable', style: `--c1:${app.c1};--c2:${app.c2};--i:${i}`,
       dataset: app.custom ? { removable: 'app:' + app.id } : {}, onclick: () => openApp(app),
@@ -264,6 +286,11 @@
       ),
       h('div', { class: 'set-group' },
         h('h2', {}, 'Aplicaciones'),
+        rowS('Abrir aplicaciones',
+          hub ? 'Dentro de SMART HUB se vuelve con Alt + Inicio. Netflix, Disney+, Prime Video y Spotify pueden no reproducir dentro de la app por su protección de contenido; si pasa, elige «En el navegador».'
+              : 'Solo disponible en la app de escritorio.',
+          btn('Dentro de SMART HUB', pref('openMode', 'app', 'om-app'), { on: state.openMode !== 'browser', disabled: !hub, fk: 'om-app' }),
+          btn('En el navegador', pref('openMode', 'browser', 'om-browser'), { on: state.openMode === 'browser', disabled: !hub, fk: 'om-browser' })),
         rowS('Aplicaciones favoritas', 'Las favoritas aparecen en la pantalla de inicio.',
           ...apps.map(a => {
             const fav = state.favorites.includes(a.id);

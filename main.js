@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, screen, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, screen, Menu, session } = require('electron');
 const path = require('path');
 const os = require('os');
 const { execFile } = require('child_process');
@@ -7,7 +7,62 @@ const { execFile } = require('child_process');
 // Para desarrollo en ventana:  npm run start:windowed
 const WINDOWED = process.argv.includes('--windowed');
 
-let win = null;
+let win = null;      // launcher
+let appWin = null;   // ventana donde se abren las aplicaciones dentro de SMART HUB
+const APP_PARTITION = 'persist:smarthub-apps';   // guarda tus inicios de sesión entre usos
+
+function setupAppSession() {
+  const ses = session.fromPartition(APP_PARTITION);
+  // Que las webs vean un Chrome normal y no "Electron"
+  ses.setUserAgent(ses.getUserAgent().replace(/\s*Electron\/\S+/i, '').replace(/\s*smart[-\s]?hub\/\S+/i, ''));
+  const allowed = ['fullscreen', 'media', 'mediaKeySystem', 'clipboard-sanitized-write'];
+  ses.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.includes(permission)));
+}
+
+// Abre una web dentro de SMART HUB. Alt+Inicio vuelve al launcher.
+function openInApp(url) {
+  if (appWin && !appWin.isDestroyed()) {
+    appWin.loadURL(url);
+    appWin.focus();
+    return;
+  }
+  appWin = new BrowserWindow({
+    width: 1280,
+    height: 720,
+    fullscreen: !WINDOWED,
+    backgroundColor: '#07111F',
+    autoHideMenuBar: true,
+    title: 'SMART HUB',
+    webPreferences: {
+      partition: APP_PARTITION,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  const wc = appWin.webContents;
+  const isWeb = u => /^https?:\/\//i.test(u);
+
+  wc.setWindowOpenHandler(({ url: u }) => {
+    if (isWeb(u)) wc.loadURL(u);
+    return { action: 'deny' };
+  });
+  wc.on('will-navigate', (e, u) => { if (!isWeb(u)) e.preventDefault(); });
+  wc.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return;
+    const nav = wc.navigationHistory;
+    if (input.alt && input.key === 'Home') { e.preventDefault(); appWin.close(); }
+    else if (input.alt && input.key === 'ArrowLeft') { e.preventDefault(); if (nav.canGoBack()) nav.goBack(); }
+    else if (input.alt && input.key === 'ArrowRight') { e.preventDefault(); if (nav.canGoForward()) nav.goForward(); }
+    else if (input.key === 'F5') { e.preventDefault(); wc.reload(); }
+    else if (input.key === 'F11') { e.preventDefault(); appWin.setFullScreen(!appWin.isFullScreen()); }
+  });
+  appWin.on('closed', () => {
+    appWin = null;
+    if (win && !win.isDestroyed()) win.focus();
+  });
+  appWin.loadURL(url);
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -37,19 +92,23 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('file://')) e.preventDefault();
   });
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => {
+    win = null;
+    if (appWin && !appWin.isDestroyed()) appWin.close();
+  });
 }
 
 function registerIpc() {
   // Abrir una web (navegador por defecto) o un programa instalado (ruta absoluta)
-  ipcMain.handle('hub:open', async (_e, target) => {
+  ipcMain.handle('hub:open', async (_e, target, opts) => {
     if (typeof target !== 'string' || !target.trim() || target.length > 2048) {
       return { ok: false, error: 'Destino no válido.' };
     }
     const t = target.trim();
     try {
       if (/^https?:\/\//i.test(t)) {
-        await shell.openExternal(t);
+        if (opts && opts.inApp === true) openInApp(t);
+        else await shell.openExternal(t);
         return { ok: true };
       }
       if (path.isAbsolute(t)) {
@@ -122,6 +181,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
+    setupAppSession();
     registerIpc();
     createWindow();
   });

@@ -186,7 +186,12 @@ main { position: fixed; z-index: 1; top: var(--header-h); bottom: var(--footer-h
 .app-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,17,31,0) 35%, rgba(7,17,31,.78)); }
 .card-art { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 1.6rem; }
 .glyph { font-size: 3.6rem; font-weight: 800; color: #fff; text-shadow: 0 .2rem 1rem rgba(0,0,0,.35); }
-.logo { max-width: 60%; max-height: 55%; object-fit: contain; }
+.logo-holder { display: grid; place-items: center; }
+.logo { max-width: 9rem; max-height: 4rem; object-fit: contain; }
+.logo.fav {
+  width: 4.4rem; height: 4.4rem; max-width: none; max-height: none; padding: .7rem; border-radius: 1.1rem;
+  background: rgba(255,255,255,.95); box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.35);
+}
 .card-name { position: absolute; z-index: 1; left: 1.1rem; right: 1.1rem; bottom: .8rem; font-size: 1.15rem; font-weight: 600; }
 
 .poster { width: 12rem; background: transparent; border: 0; overflow: visible; }
