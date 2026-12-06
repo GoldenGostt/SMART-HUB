@@ -1,0 +1,39 @@
+{
+  "name": "smart-hub",
+  "productName": "SMART HUB",
+  "version": "1.0.0",
+  "description": "SMART HUB — Your entertainment. One place. Centro multimedia para convertir un PC en una Smart TV.",
+  "main": "main.js",
+  "author": "SMART HUB",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "start:windowed": "electron . --windowed",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.smarthub.launcher",
+    "productName": "SMART HUB",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "src/**/*", "package.json"],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "artifactName": "SMART-HUB-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "SMART-HUB-Portable-${version}.${ext}"
+    }
+  }
+}

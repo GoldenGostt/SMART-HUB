@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>SMART HUB</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="azul-verde" data-anim="normal" data-view="home">
+
+  <div class="bg" aria-hidden="true">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1677FF"/>
+            <stop offset="1" stop-color="#00C985"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="42" height="42" rx="12" fill="url(#lg)"/>
+        <path d="M19 15l14 9-14 9z" fill="#07111F"/>
+      </svg>
+      <span>SMART HUB</span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button class="tab focusable active" data-tab="home" role="tab">Inicio</button>
+      <button class="tab focusable" data-tab="apps" role="tab">Aplicaciones</button>
+      <button class="tab focusable" data-tab="movies" role="tab">Películas y series</button>
+      <button class="tab focusable" data-tab="music" role="tab">Música</button>
+    </nav>
+
+    <div class="right">
+      <button class="icon-btn focusable" data-tab="settings" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+        </svg>
+      </button>
+      <div class="clock" id="clock" aria-live="off">--:--</div>
+    </div>
+  </header>
+
+  <main id="views">
+    <section class="view active" id="view-home" data-view="home"></section>
+    <section class="view" id="view-apps" data-view="apps"></section>
+    <section class="view" id="view-movies" data-view="movies"></section>
+    <section class="view" id="view-music" data-view="music"></section>
+    <section class="view" id="view-settings" data-view="settings"></section>
+  </main>
+
+  <footer class="hints" aria-hidden="true">
+    <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Mover</span>
+    <span><kbd>Enter</kbd> Abrir</span>
+    <span><kbd>Esc</kbd> Volver</span>
+    <span><kbd>Inicio</kbd> Pantalla principal</span>
+    <span><kbd>Supr</kbd> Quitar elemento</span>
+    <span><kbd>F11</kbd> Pantalla completa</span>
+  </footer>
+
+  <div class="launch" id="launch" hidden>
+    <div class="launch-inner">
+      <div class="launch-name" id="launch-name"></div>
+      <div class="launch-sub">Abriendo…</div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <form class="modal-card" id="modal-card" autocomplete="off"></form>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
