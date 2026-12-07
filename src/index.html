@@ -4,13 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+        content="default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' blob: data:">
   <title>SMART HUB</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body data-theme="azul-verde" data-anim="normal" data-view="home">
+<body data-anim="normal" data-view="home">
+
+  <input type="file" id="file-in" accept="image/*" multiple hidden>
 
   <div class="bg" aria-hidden="true">
+    <div class="bg-img"></div>
     <div class="glow g1"></div>
     <div class="glow g2"></div>
   </div>

@@ -26,15 +26,8 @@
   --footer-h: 3.2rem;
 }
 
-/* Temas */
-body[data-theme="azul"] {
-  --accent: #35A7FF; --accent-2: #1677FF;
-  --grad: linear-gradient(135deg, #1677FF, #35A7FF);
-}
-body[data-theme="esmeralda"] {
-  --accent: #00C985; --accent-2: #00A878;
-  --grad: linear-gradient(135deg, #00A878, #00C985);
-}
+/* Los colores (fondo y paleta) los define app.js según tus ajustes */
+:root { --on: #04121f; --dim: 55; --bgblur: 0px; }
 
 /* Intensidad de animaciones */
 body[data-anim="off"]  { --dur: 0s;   --stagger: 0ms; }
@@ -67,10 +60,18 @@ button:focus { outline: 0; }
 .bg {
   position: fixed; inset: 0; z-index: 0; overflow: hidden;
   background:
-    radial-gradient(120% 90% at 80% -10%, #0e2a4a 0%, transparent 55%),
-    radial-gradient(90% 70% at -10% 110%, #06352f 0%, transparent 55%),
+    radial-gradient(120% 90% at 80% -10%, color-mix(in srgb, var(--blue) 22%, var(--bg)) 0%, transparent 55%),
+    radial-gradient(90% 70% at -10% 110%, color-mix(in srgb, var(--green) 20%, var(--bg)) 0%, transparent 55%),
     linear-gradient(180deg, var(--bg), var(--bg2));
 }
+.bg-img {
+  position: absolute; inset: calc(var(--bgblur) * -2); background-size: cover; background-position: center;
+  filter: blur(var(--bgblur)); opacity: 0; transition: opacity .6s;
+}
+.bg-img::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: calc(var(--dim) / 100); }
+body.has-image .bg-img { opacity: 1; }
+body.has-image .glow { opacity: .12; }
+body[data-anim="off"] .bg-img { transition: none; }
 .glow {
   position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%;
   opacity: .32; will-change: transform;
@@ -97,7 +98,7 @@ body[data-anim="off"] .glow { transition: none; }
   position: fixed; top: 0; left: 0; right: 0; height: var(--header-h); z-index: 5;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   padding: 0 3rem;
-  background: linear-gradient(180deg, rgba(7,17,31,.96), rgba(7,17,31,.7) 70%, rgba(7,17,31,0));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 96%, transparent), color-mix(in srgb, var(--bg) 70%, transparent) 70%, transparent);
 }
 .brand { display: flex; align-items: center; gap: .9rem; font-weight: 700; letter-spacing: .22em; font-size: 1.15rem; }
 .brand svg { width: 2.4rem; height: 2.4rem; }
@@ -230,7 +231,26 @@ main { position: fixed; z-index: 1; top: var(--header-h); bottom: var(--footer-h
   transition: transform var(--dur) var(--ease), box-shadow var(--dur), background var(--dur);
 }
 .btn:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
-.btn.on { background: var(--grad); color: #04121f; font-weight: 700; border-color: transparent; }
+.btn.on { background: var(--grad); color: var(--on); font-weight: 700; border-color: transparent; }
+
+/* Selectores de color e imágenes */
+.set-row.col { flex-direction: column; align-items: stretch; gap: 1rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+.sw {
+  width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--c);
+  border: .16rem solid rgba(255,255,255,.22);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur);
+}
+.sw.pal { background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.sw.sel { border-color: #fff; box-shadow: 0 0 0 .14rem var(--accent); }
+.sw:focus { transform: scale(1.2); box-shadow: 0 0 0 .2rem var(--accent), 0 0 1.6rem var(--glow); }
+.sw.img {
+  width: 8rem; height: 4.8rem; border-radius: .8rem; background-size: cover; background-position: center;
+  background-color: var(--bg2); font-size: .9rem; color: var(--muted); display: grid; place-items: center;
+}
+.sw.img.none { background-image: none; }
+.sw.img.sel { color: var(--white); }
+.inp.color { height: 4rem; padding: .3rem; cursor: pointer; }
 .btn.danger { color: #ff8a98; border-color: #5a2230; }
 .btn[disabled] { opacity: .4; cursor: default; }
 .btn:focus { transform: scale(1.05); box-shadow: 0 0 0 .16rem var(--accent), 0 0 1.6rem var(--glow); }
@@ -243,7 +263,7 @@ main { position: fixed; z-index: 1; top: var(--header-h); bottom: var(--footer-h
   position: fixed; left: 0; right: 0; bottom: 0; height: var(--footer-h); z-index: 5;
   display: flex; justify-content: center; align-items: center; gap: 2rem;
   color: var(--muted); font-size: .88rem;
-  background: linear-gradient(0deg, rgba(7,17,31,.95), rgba(7,17,31,0));
+  background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 95%, transparent), transparent);
 }
 kbd {
   display: inline-block; min-width: 1.5rem; padding: .08rem .45rem; margin-right: .25rem; text-align: center;

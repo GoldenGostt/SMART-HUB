@@ -19,7 +19,7 @@
     "appId": "com.smarthub.launcher",
     "productName": "SMART HUB",
     "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "src/**/*", "package.json"],
+    "files": ["main.js", "preload.js", "preload-app.js", "src/**/*", "package.json"],
     "win": {
       "target": [
         { "target": "nsis", "arch": ["x64"] },

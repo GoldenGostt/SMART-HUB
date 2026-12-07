@@ -27,13 +27,38 @@
   ];
   const PLATFORM_IDS = ['netflix', 'disney', 'prime', 'youtube'];
 
+  /* ---------- Colores de fondo (con su paleta recomendada) y paletas ---------- */
+  const PALETTES = [
+    ['Azul y verde', '#1677FF', '#00C985'], ['Océano', '#1677FF', '#35A7FF'], ['Esmeralda', '#00A878', '#00C985'],
+    ['Violeta y rosa', '#7C3AED', '#EC4899'], ['Atardecer', '#F97316', '#EC4899'], ['Fuego', '#EF4444', '#F59E0B'],
+    ['Oro', '#F59E0B', '#FDE047'], ['Menta y cian', '#14B8A6', '#22D3EE'], ['Lima', '#84CC16', '#22C55E'],
+    ['Rosa y azul', '#EC4899', '#3B82F6'], ['Hielo', '#38BDF8', '#E0F2FE'], ['Púrpura y cian', '#8B5CF6', '#06B6D4'],
+  ];
+  const BG_COLORS = [   // [nombre, color, índice de su paleta recomendada]
+    ['Azul noche', '#07111F', 0], ['Negro', '#050507', 10], ['Grafito', '#14161C', 8], ['Azul marino', '#08142E', 1],
+    ['Índigo', '#0E0B2B', 11], ['Violeta noche', '#150A28', 3], ['Vino', '#21091A', 9], ['Rojo oscuro', '#1E0909', 5],
+    ['Café', '#1A110A', 6], ['Verde bosque', '#07180F', 2], ['Turquesa oscuro', '#061C20', 7], ['Gris azulado', '#101722', 4],
+  ];
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const toHex = v => '#' + v.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return toHex(A.map((x, i) => x + (B[i] - x) * t)); };
+  const lum = c => { const [r, g, b] = rgb(c); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+
   /* ---------- Estado guardado ---------- */
   const defaults = () => ({
     order: DEFAULT_APPS.map(a => a.id),
     favorites: ['netflix', 'youtube', 'disney', 'spotify', 'twitch', 'prime'],
     custom: [],
     list: [],
-    theme: 'azul-verde',
+    bgBase: '#07111F',          // color de fondo
+    pa: '#1677FF',              // paleta: color principal
+    pb: '#00C985',              // paleta: color secundario
+    bgMode: 'color',            // 'color' | 'image'
+    bgImage: null,              // id de la imagen elegida
+    bgDim: 55,                  // oscurecer imagen (0-100)
+    bgBlur: 0,                  // desenfoque de la imagen (px)
+    images: [],                 // imágenes añadidas: { id, name, kind: 'file' | 'url', url? }
     anim: 'normal',
     openMode: 'app',   // 'app' = dentro de SMART HUB · 'browser' = navegador del sistema
   });
@@ -109,7 +134,8 @@
     el.style.setProperty('--c2', c2 || '#00C985');
     $('#launch-name').textContent = name;
     const inApp = !!hub && state.openMode !== 'browser' && /^https?:\/\//i.test(target);
-    $('.launch-sub').textContent = inApp ? 'Para volver a SMART HUB pulsa Alt + Inicio' : 'Abriendo…';
+    $('.launch-sub').textContent = inApp
+      ? 'Para volver a SMART HUB: pulsa Esc dos veces (mando: Select + Start)' : 'Abriendo…';
     el.hidden = false;
     void el.offsetWidth;
     el.classList.add('on');
@@ -287,7 +313,7 @@
       h('div', { class: 'set-group' },
         h('h2', {}, 'Aplicaciones'),
         rowS('Abrir aplicaciones',
-          hub ? 'Dentro de SMART HUB se vuelve con Alt + Inicio. Netflix, Disney+, Prime Video y Spotify pueden no reproducir dentro de la app por su protección de contenido; si pasa, elige «En el navegador».'
+          hub ? 'Dentro de SMART HUB se vuelve pulsando Esc dos veces (mando: Select + Start). Netflix, Disney+, Prime Video y Spotify pueden no reproducir dentro de la app por su protección de contenido; si pasa, elige «En el navegador».'
               : 'Solo disponible en la app de escritorio.',
           btn('Dentro de SMART HUB', pref('openMode', 'app', 'om-app'), { on: state.openMode !== 'browser', disabled: !hub, fk: 'om-app' }),
           btn('En el navegador', pref('openMode', 'browser', 'om-browser'), { on: state.openMode === 'browser', disabled: !hub, fk: 'om-browser' })),
@@ -307,9 +333,51 @@
       ),
       h('div', { class: 'set-group' },
         h('h2', {}, 'Apariencia'),
-        rowS('Tema visual', null,
-          ...[['azul-verde', 'Azul y verde'], ['azul', 'Azul'], ['esmeralda', 'Esmeralda']]
-            .map(([v, l]) => btn(l, pref('theme', v, 'th-' + v), { on: state.theme === v, fk: 'th-' + v }))),
+        h('div', { class: 'set-row col' },
+          h('div', {}, h('div', { class: 'set-label' }, 'Color de fondo'), h('div', { class: 'set-desc' }, 'Al elegir uno se aplica también su paleta recomendada.')),
+          h('div', { class: 'swatches' },
+            ...BG_COLORS.map(([n, c, p], i) => h('button', {
+              type: 'button', class: 'sw focusable' + (state.bgBase.toLowerCase() === c.toLowerCase() ? ' sel' : ''),
+              style: `--c:${c}`, title: n, 'aria-label': n, dataset: { fk: 'bg-' + i },
+              onclick: () => { state.bgBase = c; state.pa = PALETTES[p][1]; state.pb = PALETTES[p][2]; state.bgMode = 'color'; save(); applyPrefs(); renderSettings(['bg-' + i]); },
+            })),
+            btn('Otro color…', formCustomBg, { fk: 'bg-custom' }))),
+        h('div', { class: 'set-row col' },
+          h('div', {}, h('div', { class: 'set-label' }, 'Paleta de colores'), h('div', { class: 'set-desc' }, 'Colores de la selección, los degradados y los detalles.')),
+          h('div', { class: 'swatches' },
+            ...PALETTES.map(([n, a, b], i) => h('button', {
+              type: 'button', class: 'sw pal focusable' + (state.pa.toLowerCase() === a.toLowerCase() && state.pb.toLowerCase() === b.toLowerCase() ? ' sel' : ''),
+              style: `--a:${a};--b:${b}`, title: n, 'aria-label': n, dataset: { fk: 'pal-' + i },
+              onclick: () => { state.pa = a; state.pb = b; save(); applyPrefs(); renderSettings(['pal-' + i]); },
+            })),
+            btn('Personalizada…', formCustomPalette, { fk: 'pal-custom' }))),
+        h('div', { class: 'set-row col' },
+          h('div', {}, h('div', { class: 'set-label' }, 'Imagen de fondo'),
+            h('div', { class: 'set-desc' }, hub ? 'Añade tus fotos o enlaces. Con una imagen seleccionada, Supr la quita.' : 'Añade tus fotos o enlaces. Con una imagen seleccionada, Supr la quita.')),
+          h('div', { class: 'swatches imgs' },
+            h('button', {
+              type: 'button', class: 'sw img none focusable' + (state.bgMode !== 'image' ? ' sel' : ''), title: 'Sin imagen', dataset: { fk: 'img-none' },
+              onclick: () => { state.bgMode = 'color'; save(); applyBackground(); renderSettings(['img-none']); },
+            }, 'Sin imagen'),
+            ...state.images.map(im => {
+              const b = h('button', {
+                type: 'button', class: 'sw img focusable' + (state.bgMode === 'image' && state.bgImage === im.id ? ' sel' : ''),
+                title: im.name, dataset: { fk: 'img-' + im.id, removable: 'img:' + im.id },
+                onclick: () => { state.bgMode = 'image'; state.bgImage = im.id; save(); applyBackground(); renderSettings(['img-' + im.id]); },
+              });
+              imageUrl(im).then(u => { if (u) b.style.backgroundImage = `url("${String(u).replace(/"/g, '%22')}")`; });
+              return b;
+            }),
+            btn('+ Desde el equipo', () => $('#file-in').click(), { fk: 'add-img' }),
+            btn('+ Desde un enlace', formAddImageUrl, { fk: 'add-url' }))),
+        state.bgMode === 'image' ? h('div', { class: 'set-row' },
+          h('div', {}, h('div', { class: 'set-label' }, 'Oscurecer imagen'), h('div', { class: 'set-desc' }, 'Para que los textos se lean bien.')),
+          h('div', { class: 'set-ctl' }, ...[0, 25, 40, 55, 70, 85].map(v => btn(v + ' %', () => { state.bgDim = v; save(); applyBackground(); renderSettings(['dim-' + v]); }, { on: state.bgDim === v, fk: 'dim-' + v })))) : null,
+        state.bgMode === 'image' ? h('div', { class: 'set-row' },
+          h('div', {}, h('div', { class: 'set-label' }, 'Desenfoque de la imagen')),
+          h('div', { class: 'set-ctl' }, ...[[0, 'Ninguno'], [6, 'Suave'], [14, 'Medio'], [26, 'Fuerte']].map(([v, l]) => btn(l, () => { state.bgBlur = v; save(); applyBackground(); renderSettings(['blur-' + v]); }, { on: state.bgBlur === v, fk: 'blur-' + v })))) : null,
+        rowS('Restablecer apariencia', 'Vuelve a los colores originales (tus imágenes se conservan).',
+          btn('Restablecer', () => { state.bgBase = '#07111F'; state.pa = '#1677FF'; state.pb = '#00C985'; state.bgMode = 'color'; state.bgDim = 55; state.bgBlur = 0; save(); applyPrefs(); renderSettings(['reset-look']); }, { fk: 'reset-look' })),
         rowS('Intensidad de animaciones', 'Menos animaciones consumen menos recursos.',
           ...[['off', 'Sin animaciones'], ['low', 'Suave'], ['normal', 'Normal'], ['high', 'Intensa']]
             .map(([v, l]) => btn(l, pref('anim', v, 'an-' + v), { on: state.anim === v, fk: 'an-' + v }))),
@@ -370,7 +438,8 @@
     const key = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.removable;
     if (!key) return;
     const [kind, id] = key.split(':');
-    if (kind === 'list') { state.list = state.list.filter(x => x.id !== id); save(); renderAll(); focusFirstContent(); toast('Título quitado de tu lista'); }
+    if (kind === 'img') removeImage(id);
+    else if (kind === 'list') { state.list = state.list.filter(x => x.id !== id); save(); renderAll(); focusFirstContent(); toast('Título quitado de tu lista'); }
     else if (kind === 'app') removeCustomApp(id);
   }
 
@@ -386,8 +455,116 @@
   }
 
   function applyPrefs() {
-    document.body.dataset.theme = state.theme;
+    const r = document.documentElement.style;
+    let base = HEX.test(state.bgBase) ? state.bgBase : '#07111F';
+    if (lum(base) > 0.4) base = mix(base, '#000000', 0.7);   // el texto es claro: el fondo debe ser oscuro
+    const a = HEX.test(state.pa) ? state.pa : '#1677FF';
+    const b = HEX.test(state.pb) ? state.pb : '#00C985';
+    const aL = mix(a, '#ffffff', 0.3);
+    r.setProperty('--bg', base);
+    r.setProperty('--bg2', mix(base, '#ffffff', 0.04));
+    r.setProperty('--border', mix(mix(base, '#ffffff', 0.1), a, 0.15));
+    r.setProperty('--blue', a);
+    r.setProperty('--blue-l', aL);
+    r.setProperty('--green', b);
+    r.setProperty('--green-2', mix(b, '#000000', 0.15));
+    r.setProperty('--accent', aL);
+    r.setProperty('--accent-2', b);
+    r.setProperty('--grad', `linear-gradient(135deg, ${a}, ${b})`);
+    r.setProperty('--on', lum(mix(a, b, 0.5)) > 0.5 ? '#04121f' : '#ffffff');
     document.body.dataset.anim = state.anim;
+    applyBackground();
+  }
+
+  /* ---------- Imágenes de fondo (se guardan en este equipo) ---------- */
+  const urlCache = new Map();
+  const idbOpen = () => new Promise((res, rej) => {
+    const r = indexedDB.open('smarthub', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  const idbDo = async (mode, fn) => {
+    const db = await idbOpen();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('images', mode);
+      const req = fn(tx.objectStore('images'));
+      tx.oncomplete = () => res(req && req.result);
+      tx.onerror = () => rej(tx.error);
+    });
+  };
+  const idbPut = (id, blob) => idbDo('readwrite', s => s.put(blob, id));
+  const idbGet = id => idbDo('readonly', s => s.get(id));
+  const idbDel = id => idbDo('readwrite', s => s.delete(id));
+
+  async function imageUrl(im) {
+    if (im.kind === 'url') return im.url;
+    if (urlCache.has(im.id)) return urlCache.get(im.id);
+    try {
+      const blob = await idbGet(im.id);
+      if (!blob) return null;
+      const u = URL.createObjectURL(blob);
+      urlCache.set(im.id, u);
+      return u;
+    } catch { return null; }
+  }
+
+  let bgSeq = 0;
+  async function applyBackground() {
+    const seq = ++bgSeq;
+    const im = state.bgMode === 'image' ? state.images.find(i => i.id === state.bgImage) : null;
+    const url = im ? await imageUrl(im) : null;
+    if (seq !== bgSeq) return;
+    const r = document.documentElement.style;
+    r.setProperty('--dim', String(state.bgDim));
+    r.setProperty('--bgblur', state.bgBlur + 'px');
+    $('.bg-img').style.backgroundImage = url ? `url("${String(url).replace(/"/g, '%22')}")` : 'none';
+    document.body.classList.toggle('has-image', !!url);
+  }
+
+  async function shrink(file) {   // reduce fotos enormes para que la tele vaya fluida
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      return (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9))) || file;
+    } catch { return file; }
+  }
+
+  async function addImageFiles(files) {
+    let added = 0;
+    for (const f of files) {
+      if (!f.type.startsWith('image/') || f.size > 40 * 1024 * 1024) continue;
+      if (state.images.length >= 24) { toast('Máximo 24 imágenes: quita alguna con Supr.'); break; }
+      const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      try { await idbPut(id, await shrink(f)); }
+      catch { toast('No se pudo guardar la imagen en este equipo.'); continue; }
+      state.images.push({ id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 30), kind: 'file' });
+      state.bgMode = 'image';
+      state.bgImage = id;
+      added++;
+    }
+    if (added) {
+      save(); applyBackground(); renderSettings(['add-img']);
+      toast(added === 1 ? 'Imagen añadida' : `${added} imágenes añadidas`);
+    }
+  }
+
+  async function removeImage(id) {
+    const im = state.images.find(i => i.id === id);
+    if (!im) return;
+    if (im.kind === 'file') {
+      try { await idbDel(id); } catch { /* ya no está */ }
+      const u = urlCache.get(id);
+      if (u) { URL.revokeObjectURL(u); urlCache.delete(id); }
+    }
+    state.images = state.images.filter(i => i.id !== id);
+    if (state.bgImage === id) { state.bgImage = null; state.bgMode = 'color'; }
+    save(); applyBackground(); renderSettings(['img-none']);
+    toast('Imagen quitada');
   }
 
   /* ---------- Formularios ---------- */
@@ -419,6 +596,11 @@
     card.replaceChildren(
       h('h3', {}, title),
       ...fields.map(f => {
+        if (f.type === 'color') {
+          values[f.key] = f.value;
+          return h('label', { class: 'fld' }, h('span', {}, f.label),
+            h('input', { class: 'inp color focusable', type: 'color', value: f.value, oninput: e => { values[f.key] = e.target.value; } }));
+        }
         if (f.type === 'seg') {
           values[f.key] = f.options[0].value;
           const wrap = h('div', { class: 'seg' });
@@ -475,6 +657,42 @@
           c1: `hsl(${hue} 60% 22%)`, c2: `hsl(${hue} 70% 45%)`, glyph: [...name][0].toUpperCase(),
         });
         save(); renderAll(); toast('Añadido: ' + name);
+      },
+    });
+  }
+
+  function formCustomBg() {
+    openForm({
+      title: 'Color de fondo personalizado',
+      fields: [{ key: 'c', label: 'Color de fondo', type: 'color', value: HEX.test(state.bgBase) ? state.bgBase : '#07111F' }],
+      onSubmit: v => { state.bgBase = v.c; save(); applyPrefs(); renderSettings(['bg-custom']); },
+    });
+  }
+
+  function formCustomPalette() {
+    openForm({
+      title: 'Paleta personalizada',
+      fields: [
+        { key: 'a', label: 'Color principal', type: 'color', value: HEX.test(state.pa) ? state.pa : '#1677FF' },
+        { key: 'b', label: 'Color secundario', type: 'color', value: HEX.test(state.pb) ? state.pb : '#00C985' },
+      ],
+      onSubmit: v => { state.pa = v.a; state.pb = v.b; save(); applyPrefs(); renderSettings(['pal-custom']); },
+    });
+  }
+
+  function formAddImageUrl() {
+    openForm({
+      title: 'Añadir imagen desde un enlace',
+      fields: [
+        { key: 'url', label: 'Dirección de la imagen', placeholder: 'https://…/fondo.jpg', required: true },
+        { key: 'name', label: 'Nombre', placeholder: 'Mi fondo' },
+      ],
+      onSubmit: v => {
+        if (!/^https?:\/\/\S+$/i.test(v.url.trim())) return 'Escribe una dirección que empiece por https://';
+        const id = 'i' + Date.now().toString(36);
+        state.images.push({ id, name: (v.name.trim() || 'Imagen web').slice(0, 30), kind: 'url', url: v.url.trim() });
+        state.bgMode = 'image'; state.bgImage = id;
+        save(); applyBackground(); renderSettings(['add-url']);
       },
     });
   }
@@ -576,8 +794,76 @@
     set('hero-greet', greet);
   }
 
+  /* ---------- Atajos mostrados abajo (teclado o mando) ---------- */
+  const HINTS_KB = [['←↑↓→', 'Mover'], ['Enter', 'Abrir'], ['Esc', 'Volver'], ['Inicio', 'Pantalla principal'],
+                    ['Supr', 'Quitar elemento'], ['F11', 'Pantalla completa']];
+  const HINTS_PAD = {
+    xbox: [['↑↓←→', 'Mover'], ['A', 'Abrir'], ['B', 'Volver'], ['X', 'Quitar elemento'], ['Menú', 'Pantalla principal'], ['LB/RB', 'Cambiar sección']],
+    ps:   [['↑↓←→', 'Mover'], ['✕', 'Abrir'], ['○', 'Volver'], ['□', 'Quitar elemento'], ['Options', 'Pantalla principal'], ['L1/R1', 'Cambiar sección']],
+  };
+  function setHints(kind) {
+    const list = kind ? HINTS_PAD[kind] : HINTS_KB;
+    $('.hints').replaceChildren(...list.map(([k, t]) => h('span', {}, h('kbd', {}, k), ' ' + t)));
+  }
+
+  /* ---------- Mando: Xbox, PlayStation 4 y PlayStation 5 ----------
+     Cruceta o palanca izquierda: mover · A/✕: abrir · B/○: volver · X/□: quitar
+     Start/Options: inicio · LB/RB (L1/R1): cambiar de sección                   */
+  let padKind = null, padRaf = 0;
+  const padPrev = {}, padNext = {};
+  const activePad = () => {
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const g of list) if (g && g.connected) return g;
+    return null;
+  };
+  const isPs = g => /054c|dualsense|dualshock|wireless controller|playstation/i.test(g.id || '');
+  const cycleTab = d => {
+    if (!$('#modal').hidden) return;
+    setTab(TABS[(TABS.indexOf(currentTab) + d + TABS.length) % TABS.length]);
+    focusFirstContent();
+  };
+
+  function padLoop() {
+    const g = activePad();
+    if (!g) { padRaf = 0; return; }
+    const now = performance.now();
+    const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+    const axis = i => g.axes[i] || 0;
+    const used = () => {
+      const k = isPs(g) ? 'ps' : 'xbox';
+      if (padKind !== k) { padKind = k; setHints(k); }
+    };
+    const rep = (name, on, fn) => {
+      if (!on) { padNext[name] = 0; return; }
+      if (!padNext[name]) { padNext[name] = now + 380; fn(); used(); }
+      else if (now >= padNext[name]) { padNext[name] = now + 120; fn(); }
+    };
+    const press = (i, fn) => {
+      const p = b(i);
+      if (p && !padPrev[i]) { fn(); used(); }
+      padPrev[i] = p;
+    };
+
+    rep('up',    b(12) || axis(1) < -.6, () => move('up'));
+    rep('down',  b(13) || axis(1) > .6,  () => move('down'));
+    rep('left',  b(14) || axis(0) < -.6, () => move('left'));
+    rep('right', b(15) || axis(0) > .6,  () => move('right'));
+    press(0, () => { const el = document.activeElement; if (el && el.classList.contains('focusable')) el.click(); });
+    press(1, back);
+    press(2, removeFocused);
+    press(9, goHome);
+    press(4, () => cycleTab(-1));
+    press(5, () => cycleTab(1));
+
+    padRaf = requestAnimationFrame(padLoop);
+  }
+  const startPad = () => { if (!padRaf && activePad()) padRaf = requestAnimationFrame(padLoop); };
+  window.addEventListener('gamepadconnected', startPad);
+  window.addEventListener('gamepaddisconnected', () => { if (!activePad() && padKind) { padKind = null; setHints(null); } });
+
   /* ---------- Eventos ---------- */
   document.addEventListener('keydown', e => {
+    if (padKind) { padKind = null; setHints(null); }
     const typing = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
     switch (e.key) {
       case 'ArrowLeft': case 'ArrowRight':
@@ -606,6 +892,7 @@
     cursorTimer = setTimeout(() => document.body.classList.add('hide-cursor'), 4000);
     if (e.screenX === lx && e.screenY === ly) return;
     lx = e.screenX; ly = e.screenY;
+    if (padKind) { padKind = null; setHints(null); }
     const el = e.target.closest && e.target.closest('.focusable');
     const ae = document.activeElement;
     if (el && el !== ae && !el.disabled && !(ae && ae.tagName === 'INPUT' && !el.closest('#modal'))) el.focus({ preventScroll: true });
@@ -620,10 +907,17 @@
 
   document.addEventListener('contextmenu', e => e.preventDefault());
 
+  $('#file-in').addEventListener('change', e => { addImageFiles([...e.target.files]); e.target.value = ''; });
+  // Arrastrar una imagen a la ventana también la añade
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) addImageFiles([...e.dataTransfer.files]); });
+
   /* ---------- Inicio ---------- */
   applyPrefs();
+  setHints(null);
   renderAll();
   setTab('home');
+  startPad();
   setInterval(tick, 1000);
   tick(true);
   requestAnimationFrame(() => setTimeout(focusFirstContent, 120));

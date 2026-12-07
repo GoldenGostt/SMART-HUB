@@ -35,12 +35,14 @@ function openInApp(url) {
     title: 'SMART HUB',
     webPreferences: {
       partition: APP_PARTITION,
+      preload: path.join(__dirname, 'preload-app.js'),   // soporte de mando dentro de las apps
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   });
   const wc = appWin.webContents;
+  let lastEsc = 0;
   const isWeb = u => /^https?:\/\//i.test(u);
 
   wc.setWindowOpenHandler(({ url: u }) => {
@@ -51,7 +53,13 @@ function openInApp(url) {
   wc.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     const nav = wc.navigationHistory;
-    if (input.alt && input.key === 'Home') { e.preventDefault(); appWin.close(); }
+    if (input.key === 'Escape') {
+      // Esc dos veces seguidas: volver a SMART HUB (la primera pulsación sigue llegando a la web)
+      const t = Date.now();
+      if (t - lastEsc < 700) { e.preventDefault(); lastEsc = 0; appWin.close(); }
+      else lastEsc = t;
+    }
+    else if (input.alt && input.key === 'Home') { e.preventDefault(); appWin.close(); }
     else if (input.alt && input.key === 'ArrowLeft') { e.preventDefault(); if (nav.canGoBack()) nav.goBack(); }
     else if (input.alt && input.key === 'ArrowRight') { e.preventDefault(); if (nav.canGoForward()) nav.goForward(); }
     else if (input.key === 'F5') { e.preventDefault(); wc.reload(); }
@@ -122,6 +130,43 @@ function registerIpc() {
   });
 
   ipcMain.handle('hub:quit', () => { app.quit(); });
+
+  // Mando dentro de las aplicaciones: preload-app.js envía aquí cursor, clics y teclas
+  ipcMain.on('hub:pad', (e, msg) => {
+    if (!appWin || appWin.isDestroyed() || e.sender !== appWin.webContents) return;
+    if (!msg || typeof msg !== 'object') return;
+    const wc = appWin.webContents;
+    const [w, h] = appWin.getContentSize();
+    const num = v => (Number.isFinite(v) ? v : 0);
+    const x = Math.round(Math.min(Math.max(num(msg.x), 0), Math.max(w - 1, 0)));
+    const y = Math.round(Math.min(Math.max(num(msg.y), 0), Math.max(h - 1, 0)));
+    switch (msg.t) {
+      case 'move': wc.sendInputEvent({ type: 'mouseMove', x, y }); break;
+      case 'down': wc.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 }); break;
+      case 'up':   wc.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 }); break;
+      case 'wheel': {
+        // en Chromium un delta positivo desplaza hacia arriba, por eso se invierte
+        const dy = -Math.max(-300, Math.min(300, num(msg.dy)));
+        wc.sendInputEvent({ type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy, hasPreciseScrollingDeltas: true, canScroll: true });
+        break;
+      }
+      case 'key': {
+        const allowed = { Up: 'Up', Down: 'Down', Left: 'Left', Right: 'Right', Space: 'Space', F: 'F' };
+        const k = allowed[msg.k];
+        if (!k) break;
+        wc.sendInputEvent({ type: 'keyDown', keyCode: k });
+        wc.sendInputEvent({ type: 'keyUp', keyCode: k });
+        break;
+      }
+      case 'back': {
+        const nav = wc.navigationHistory;
+        if (nav.canGoBack()) nav.goBack(); else appWin.close();
+        break;
+      }
+      case 'home': appWin.close(); break;
+      default: break;
+    }
+  });
 
   ipcMain.handle('hub:isFullscreen', () => (win ? win.isFullScreen() : false));
   ipcMain.handle('hub:toggleFullscreen', () => {

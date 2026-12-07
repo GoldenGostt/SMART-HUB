@@ -43,10 +43,28 @@ También puedes abrir `src/index.html` directamente en el navegador (modo web, c
 
 El ratón también funciona.
 
+### Mando (Xbox, PlayStation 4 y PlayStation 5)
+
+Conéctalo al PC (USB o Bluetooth) y pulsa cualquier botón.
+
+| En SMART HUB | Xbox | PlayStation |
+|---|---|---|
+| Mover | Cruceta / palanca izq. | Cruceta / palanca izq. |
+| Abrir | A | ✕ |
+| Volver | B | ○ |
+| Quitar elemento | X | □ |
+| Pantalla principal | Menú (Start) | Options |
+| Cambiar de sección | LB / RB | L1 / R1 |
+
+**Dentro de una aplicación** (Netflix, YouTube…): palanca izq. = cursor, palanca der. = desplazar, A/✕ = clic, B/○ = atrás, X/□ = pausa, Y/△ = pantalla completa, cruceta = flechas, **View + Menú** (PlayStation: **Share/Create + Options**) = volver a SMART HUB.
+
+**Con teclado, dentro de una aplicación:** pulsa **Esc dos veces** para volver a SMART HUB (también vale Alt + Inicio).
+
 ## Qué hace y qué no
 
-- Las aplicaciones se abren **dentro de SMART HUB** (se vuelve con **Alt + Inicio**; Alt + ← / → para atrás y adelante). En Ajustes › Aplicaciones puedes cambiar a «En el navegador». También puedes añadir un **programa instalado** con su ruta (`C:\...\app.exe`).
+- Las aplicaciones se abren **dentro de SMART HUB** (se vuelve con **Esc dos veces** o con el mando; Alt + ← / → para atrás y adelante). En Ajustes › Aplicaciones puedes cambiar a «En el navegador». También puedes añadir un **programa instalado** con su ruta (`C:\...\app.exe`).
 - **Protección de contenido:** Netflix, Disney+, Prime Video y Spotify pueden no reproducir dentro de la app (Electron no trae el descifrado Widevine). Si pasa, usa «En el navegador».
+- **Apariencia (Ajustes):** 12 colores de fondo (cada uno aplica su paleta recomendada), 12 paletas, colores propios, e imágenes de fondo desde tu equipo, arrastrándolas a la ventana o con un enlace; se puede oscurecer y desenfocar la imagen.
 - **Logos:** se usa el archivo de `src/assets/logos/` (ver `LEEME.txt`), si no el icono de la web, y si no una letra.
 - **Mi lista** (en Películas y series) contiene solo lo que tú añades. No hay catálogos falsos ni reproducción de contenido.
 - **Volumen:** envía las teclas de volumen de Windows (no muestra el nivel).
